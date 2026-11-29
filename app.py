@@ -715,6 +715,113 @@ with hd_r:
 st.markdown(whale_banner(strategy), unsafe_allow_html=True)
 st.write("")
 
+# ---- Yahoo ticker finder: open the app URL with ?probe=yahoo ----
+if st.query_params.get("probe") == "yahoo":
+    _YQ = {
+        "AASM": "Al-Abid Silk Mills", "ABHI": "ABHI Microfinance Bank", "ABSON": "Abson Industries",
+        "AHCL": "Arif Habib Corporation", "ALTN": "Altern Energy", "AMSL": "Al-Mal Securities",
+        "ANNT": "Annoor Textile Mills", "APOT": "Apollo Textile Mills", "ARMG": "ARM Green Industries",
+        "AVN": "Avanceon", "AZMT": "Azmat Textile Mills", "BBFL": "Big Bird Foods",
+        "BFAGRO": "Barkat Frisian Agro", "BFBIO": "BF Biosciences", "BIIC": "Business & Industrial Insurance",
+        "BLUEX": "Blue-Ex", "BML": "Bank Makramah", "BNL": "Bunnys", "BRRG": "B.R.R Guardian",
+        "CWHC": "Crestwell Healthcare", "DBSL": "Dadabhoy Sack", "DCTL": "Dadabhoy Construction Technology",
+        "DKTM": "Dewan Khalid Textile", "DMC": "D.M. Corporation", "DSFL": "Dewan Salman Fibre",
+        "ENGL": "English Leasing", "ENGROH": "Engro Holdings", "FAEL": "Fatima Enterprises",
+        "FCL": "Fast Cables", "FCONM": "First Constellation Modaraba", "FIM": "First Investec Modaraba",
+        "FNBM": "First National Bank Modaraba", "FTHM": "Fateh Textile Mills", "GAL": "Ghandhara Automobiles",
+        "GCWL": "Ghani Chemworld", "GDL": "Ghani Dairies", "GEMBCEM": "Burj Clean Energy Modaraba",
+        "GEMMEL": "Mughal Energy", "GEMNETS": "Nets International Communication",
+        "GEMPACRA": "Pakistan Credit Rating Agency", "GLOT": "Globe Textile Mills", "GUTM": "Gulistan Textile Mills",
+        "HADC": "Haydari Construction", "HAJT": "Hajra Textile Mills", "HATM": "Hamid Textile Mills",
+        "HKKT": "Hakkim Textile Mills", "HMIM": "Haji Mohammad Ismail Mills", "HUBC": "Hub Power Company",
+        "IDEAL": "Ideal Dynamics", "IMS": "Intermarket Securities", "INMF": "Investec Mutual Fund",
+        "IPAK": "International Packaging Films", "IREIT": "Image REIT", "ITANZ": "iTANZ Technologies",
+        "JAZZSURE": "JazzSure Insurance", "JSRR": "JS Rental REIT", "KAKL": "Kaiser Arts & Krafts",
+        "LIVEN": "Liven Pharma", "LSEVL": "LSE Ventures", "MFTM": "Mohammad Farooq Textile Mills",
+        "MOHE": "Mohib Exports", "MUBT": "Mubarak Textile Mills", "MZNPETF": "Meezan Pakistan ETF",
+        "NAFL": "National Fibres", "NGLEL": "NGLEL", "NINA": "Nina Industries", "NITGETF": "NIT Pakistan Gateway ETF",
+        "NMFL": "Nirala MSR Foods", "NNAR": "Naya Nazimabad Apartment REIT", "PAKQATAR": "Pak Qatar Family Takaful",
+        "PICL": "Pakistan Industrial & Commercial Leasing", "PQGTL": "Pak Qatar General Takaful",
+        "PRIB": "Prudential Investment Bank", "PRIC": "Progressive Insurance", "QTECH": "Quantum Data Technologies",
+        "REGAL": "Regal Ceramics", "SCHT": "Schon Textiles", "SDOT": "Sadoon Textile", "SELECT": "Select Technologies",
+        "SFAT": "Safa Textiles", "SHCI": "Shaffi Chemical", "SLCL": "Security Leasing Corporation",
+        "SLGL": "Secure Logistics Trax", "SLM": "Service Long March Tyres", "SOYASUP": "Agro Processors Atmospheric Gases",
+        "SPCL": "Saudi Pak Consultancy", "SPSL": "Sitara Petroleum Service", "SRR": "Signature Residency REIT",
+        "SSIC": "Silver Star Insurance", "STL": "Supernet Technologies", "SURAJ": "Suraj Ghee Industries",
+        "SWL": "Standard Worldwide", "TAJT": "Taj Textile Mills", "TBL": "Treet Battery", "TISL": "Tasdeeq Information Services",
+        "TPLL": "TPL Life Insurance", "TPLRF1": "TPL REIT Fund", "TRIBL": "Trust Investment Bank",
+        "USMT": "Usman Textile Mills", "WAFI": "Wafi Energy Pakistan", "WAHDAT": "Wahdat Poultry Farm",
+        "WASL": "Wasl Mobility Modaraba", "ZAL": "Zarea", "ZELP": "Zeal Pak Cement", "ZUMA": "Zuma Resources",
+    }
+    _OLD = {"WAFI": ["SHEL"], "BML": ["SMBL"], "ENGROH": ["ENGRO", "DAWH"], "TPLRF1": ["TPLRF"],
+            "AHCL": ["AHL"], "SLGL": ["SLGL"], "HUBC": ["HUBC"]}
+    with st.expander("YAHOO TICKER FINDER", expanded=True):
+        st.caption(f"Asks Yahoo which ticker it uses for {len(_YQ)} PSX stocks the scan "
+                   "skipped. Takes 2–4 minutes. When done, copy the text box at the bottom.")
+        if st.button("Run Yahoo ticker search"):
+            import time as _t
+            import requests as _rq
+            _s = _rq.Session()
+            _s.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                               "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+                               "Accept": "application/json"})
+
+            def _search(q):
+                try:
+                    r = _s.get("https://query2.finance.yahoo.com/v1/finance/search",
+                               params={"q": q, "quotesCount": 10, "newsCount": 0}, timeout=15)
+                    if r.status_code != 200:
+                        return None, f"HTTP {r.status_code}"
+                    return [x.get("symbol", "") for x in (r.json().get("quotes") or [])
+                            if str(x.get("symbol", "")).endswith(".KA")], None
+                except Exception as e:
+                    return None, type(e).__name__
+
+            def _rows(t):
+                try:
+                    r = _s.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{t}",
+                               params={"range": "3mo", "interval": "1d"}, timeout=15)
+                    res = ((r.json() or {}).get("chart") or {}).get("result") or []
+                    return len((res[0].get("timestamp") or [])) if res else 0
+                except Exception:
+                    return -1
+
+            found, missing, errs, lines = {}, [], [], []
+            bar = st.progress(0.0)
+            for i, (sym, name) in enumerate(_YQ.items()):
+                cands = []
+                for q in (name, sym):
+                    hits, err = _search(q)
+                    _t.sleep(0.35)
+                    if err:
+                        errs.append(f"{sym}: search {err}")
+                    for h in hits or []:
+                        if h not in cands:
+                            cands.append(h)
+                for o in _OLD.get(sym, []):
+                    if f"{o}.KA" not in cands:
+                        cands.append(f"{o}.KA")
+                best = None
+                for c in cands[:4]:
+                    n = _rows(c)
+                    _t.sleep(0.25)
+                    if n > 5:
+                        best = (c, n)
+                        break
+                if best:
+                    found[sym] = best[0]
+                    lines.append(f"{sym} -> {best[0]} ({best[1]} bars)")
+                else:
+                    missing.append(sym)
+                    lines.append(f"{sym} -> NONE (tried: {', '.join(cands[:4]) or 'no matches'})")
+                bar.progress((i + 1) / len(_YQ), text=f"{sym} ({i + 1}/{len(_YQ)})")
+            st.markdown(f"**Found on Yahoo: {len(found)}** · **Not on Yahoo: {len(missing)}**"
+                        + (f" · search errors: {len(errs)}" if errs else ""))
+            st.code("MAP " + "; ".join(f"{k}={v}" for k, v in found.items())
+                    + "\nNONE " + ", ".join(missing)
+                    + ("\nERR " + "; ".join(errs[:20]) if errs else "")
+                    + "\n\n" + "\n".join(lines), language=None)
+
 # ---- PSX source test: open the app URL with ?probe=psx ----
 if st.query_params.get("probe") == "psx":
     with st.expander("PSX SOURCE TEST", expanded=True):
