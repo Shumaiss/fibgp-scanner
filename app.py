@@ -687,7 +687,7 @@ if run_scan:
     rows, results, failed = run_full_scan(symbols, start, engine, near_pct,
                                           market, tf)
     st.session_state.scan = (rows, results, failed,
-                             pd.Timestamp.now().strftime("%d %b %Y %H:%M"))
+                             pd.Timestamp.now(tz="Asia/Karachi").strftime("%d %b %Y %H:%M"))
     st.session_state.page = 1
     st.session_state.scan_start = start.isoformat()
     st.session_state.scan_market = market
@@ -905,7 +905,7 @@ _fresh = f" · PSX data as of {_meta['last_trading_date']}" if _meta else ""
 _strat = st.session_state.get("scan_strategy", "Zones")
 foot = (f"Strategy: {_strat} · Universe: {universe_choice} · "
         f"Timeframe: {_tf_name} · "
-        f"Data: EOD (cached){_fresh} · Scanned {len(results)}/{tot}")
+        f"Data: {'Intraday 4H' if st.session_state.get('scan_tf') == '4h' else 'EOD'} (cached){_fresh} · Scanned {len(results)}/{tot}")
 if failed:
     foot += f" · skipped {len(failed)}"
 st.caption(foot)
