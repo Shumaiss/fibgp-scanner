@@ -33,7 +33,7 @@ from __future__ import annotations
 import re
 import threading
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import numpy as np
 import pandas as pd
@@ -133,6 +133,10 @@ def _p0_pace():
         _p0_last[0] = time.time()
 
 
+# PSX tickers that Yahoo still files under an older name (found with ?probe=yahoo)
+_YH_ALIAS = {"AHCL": "AHL"}
+
+
 def fetch_chart(symbol: str, start: date, end: date) -> pd.DataFrame | None:
     """Daily OHLCV from the chart API. A symbol the API doesn't list fails
     quietly; only rate limits and transport errors count toward the breaker,
@@ -150,7 +154,7 @@ def fetch_chart(symbol: str, start: date, end: date) -> pd.DataFrame | None:
             time.sleep(0.6 * attempt)
         _p0_pace()
         try:
-            r = _session().get(f"{host}/v8/finance/chart/{symbol}.KA",
+            r = _session().get(f"{host}/v8/finance/chart/{_YH_ALIAS.get(symbol, symbol)}.KA",
                                params=params, timeout=20)
         except requests.RequestException as e:
             err, transport_fail = f"P0 {type(e).__name__}", True
@@ -599,6 +603,15 @@ def fetch_daily(symbol: str, start: date, end: date | None = None) -> pd.DataFra
         return cached
     df = fetch_repo(symbol, start, end)
     if df is not None:
+        short = df.index.min().date() > start + timedelta(days=45)     # history too short
+        old = df.index.max().date() < end - timedelta(days=4)         # PC updater missed days
+        if short or old:
+            alt = fetch_chart(symbol, start, end)
+            if alt is not None and ((short and alt.index.min() < df.index.min()) or
+                                    (old and alt.index.max() > df.index.max())):
+                _cache_write(symbol, start, end, alt)
+                df = alt
+        LAST_ERRORS.pop(symbol, None)
         STALE_NOTES.pop(symbol, None)
         return df
     df = fetch_chart(symbol, start, end)
