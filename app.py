@@ -25,13 +25,15 @@ from ob_engine import OrderBlockEngine
 from liq_engine import LiquidityEngine
 from psx_fetch import (fetch_daily, LAST_ERRORS, CACHE_DIR,
                        repo_symbols, repo_meta, STALE_NOTES)
-from forex_fetch import (fetch_daily_fx, list_symbols_fx, tv_symbol_fx,
+from forex_fetch import (fetch_daily_fx, list_symbols_fx, tv_symbol_fx, yahoo_ticker_fx,
                          prefetch_group, reset_budget, REQUEST_LOG,
                          LAST_ERRORS as FX_ERRORS)
 from crypto_fetch import (fetch_daily_crypto, list_symbols,
                           probe_contract_fields,
                           LAST_ERRORS as CRYPTO_ERRORS)
 from symbols import ALL_PSX, KSE100, QUICK25
+from us_fetch import fetch_us, fetch_yahoo, LAST_ERRORS as US_ERRORS
+from us_symbols import US_STOCKS
 
 # ============================== PALETTE ========================================
 BG     = "#04080E"
@@ -411,6 +413,8 @@ def tv_link(symbol: str) -> str:
         tv_sym = f"PSX:{symbol}"
     elif market == "fx":
         tv_sym = tv_symbol_fx(symbol)
+    elif market == "us":
+        tv_sym = symbol             # TradingView resolves US tickers directly
     else:
         # TradingView chart of the exchange's contract itself — crypto and
         # tokenized stocks/commodities alike (MEXC:TESLASTOCKUSDT.P etc.)
@@ -501,6 +505,9 @@ with st.sidebar:
     elif universe_choice == "Forex":
         market = "fx"         # real forex, commodities, indices, shares
         symbols, _ = list_symbols_fx(fx_group)
+        if fx_group == "shares":
+            market = "us"     # S&P 500 + Nasdaq-100 from the free chart API
+            symbols = list(US_STOCKS)
 
     timeframe = st.radio("Timeframe", ["4H", "Daily", "Weekly", "1M"],
                          index=1, horizontal=True)
@@ -544,7 +551,7 @@ with st.sidebar:
              else "75 instruments" if market == "fx" else "all USDT pairs")
     tf_lbl = timeframe
     ttl_lbl = ("EOD · cached" if market == "psx"
-               else "market hours · 15m cache" if market in ("stocks", "fx")
+               else "market hours · 15m cache" if market in ("stocks", "fx", "us")
                else "24/7 · 15m cache")
     if tf == "4h" and market != "psx":
         ttl_lbl = "intraday · 1h cache"
@@ -597,7 +604,12 @@ def run_full_scan(syms, start, engine, thr, market, tf):
             if tf == "1mo":
                 return to_monthly(df)
             return df
+        if market == "us":
+            return fetch_us(s, start, tf)
         if market == "fx":
+            _yt = yahoo_ticker_fx(s)
+            if _yt:                                 # free source, no credit limit
+                return fetch_yahoo(s, start, tf, _yt, us_session=False)
             return fetch_daily_fx(s, start, tf)   # provider serves weekly natively
         # crypto: native weekly candles; pull deeper history for weekly depth
         c_start = (date.today() - relativedelta(months=60)
@@ -606,16 +618,17 @@ def run_full_scan(syms, start, engine, thr, market, tf):
 
     if market == "fx":
         reset_budget()
-    if market == "fx" and syms:
-        # one batched call per 20 symbols instead of one call per symbol
-        _est = max(1, -(-len(syms) // 8))     # ceil: 8 symbols per minute
+    _metered = [s for s in syms if not yahoo_ticker_fx(s)] if market == "fx" else []
+    if _metered:
+        # only symbols the free source lacks use the metered API (8 per minute)
+        _est = max(1, -(-len(_metered) // 8))
         prog.progress(0.02, text=f"Fetching market data… (~{_est} min on the "
                                  f"current data plan)")
-        prefetch_group(list(syms), tf)
+        prefetch_group(_metered, tf)
     to_fetch = [s for s in syms if (s, key) not in st.session_state.ohlc_cache]
     done = 0
     if to_fetch:
-        workers = 2 if market == "psx" else (2 if market == "fx" else 3)
+        workers = 2 if market == "psx" else (4 if market in ("us", "fx") else 3)
         with ThreadPoolExecutor(max_workers=workers) as ex:
             futs = {ex.submit(_fetch, s): s for s in to_fetch}
             for fut in as_completed(futs):
@@ -903,7 +916,7 @@ if _stale:
             f"available data (as of {_oldest}) for {len(_stale)} symbols. "
             f"Rescan later for fresh prices.")
 if failed:
-    _all_err = {**LAST_ERRORS, **CRYPTO_ERRORS, **FX_ERRORS}
+    _all_err = {**LAST_ERRORS, **CRYPTO_ERRORS, **FX_ERRORS, **US_ERRORS}
     reasons = {_all_err.get(s, "unknown") for s in failed}
     print("FETCH DIAGNOSTICS:", "; ".join(sorted(reasons)), flush=True)  # server logs
     if not results:
@@ -958,7 +971,7 @@ if st.query_params.get("probe") == "fields":
 # ---- operator diagnostics: open the app URL with ?ops=wh4le-ops ----
 if st.query_params.get("ops") == "wh4le-ops":
     with st.expander("OPERATOR DIAGNOSTICS", expanded=True):
-        _all_err = {**LAST_ERRORS, **CRYPTO_ERRORS, **FX_ERRORS}
+        _all_err = {**LAST_ERRORS, **CRYPTO_ERRORS, **FX_ERRORS, **US_ERRORS}
         if failed:
             _summary = {}
             for s in failed:

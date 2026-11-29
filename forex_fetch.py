@@ -179,6 +179,25 @@ def list_symbols_fx(group: str = "all") -> tuple[list[str], str]:
 # backwards-compatible alias
 list_symbols = list_symbols_fx
 
+# Free Yahoo chart API tickers. Symbols listed here are fetched from Yahoo
+# (fast, no credit limit); anything missing stays on the metered API above.
+# Commodities are front-month futures, so prices can differ a little from a
+# broker's spot/CFD quote.
+_YH_COMM = {"XAU": "GC=F", "XAG": "SI=F", "XPTUSD": "PL=F", "XPDUSD": "PA=F",
+            "WTI": "CL=F", "BRENT": "BZ=F", "NAT.GAS": "NG=F", "COPPER": "HG=F",
+            "ALUMINIUM": "ALI=F", "COCOA": "CC=F", "COFFEE.AR": "KC=F",
+            "COTTON": "CT=F", "ORANGE.JUICE": "OJ=F", "SUGAR.RAW": "SB=F"}
+_YH_IDX = {"US500": "^GSPC", "USTEC": "^NDX", "US30": "^DJI", "UK100": "^FTSE",
+           "GER40": "^GDAXI", "GERMID50": "^MDAXI", "GERTEC": "^TECDAX",
+           "FRANCE": "^FCHI", "EUR50": "^STOXX50E", "NED25": "^AEX",
+           "SPAIN": "^IBEX", "SWISS": "^SSMI", "JAPAN": "^N225", "HK-HSI": "^HSI",
+           "AUS200": "^AXJO", "CAN60": "^GSPTSE", "CHINAH": "^HSCE"}
+YAHOO_TICKER = {**{disp: disp + "=X" for _, disp, _ in FX_PAIRS}, **_YH_COMM, **_YH_IDX}
+
+
+def yahoo_ticker_fx(display: str) -> str | None:
+    return YAHOO_TICKER.get(display)
+
 
 _GROUP_OF = {disp: g for g, rows in GROUPS.items() for _, disp, _ in rows}
 
