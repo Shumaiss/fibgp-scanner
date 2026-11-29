@@ -10,19 +10,19 @@ minus symbols the free chart source has no data for), so the app exposes it as a
 can also pull the full live symbol directory from dps.psx.com.pk/symbols.
 """
 
+# 95 of the 100 index members: BML, ENGROH, GAL, HUBC, TPLRF1 left out (no free data)
 KSE100 = [
     "ABL", "ABOT", "AGP", "AHCL", "AICL", "AIRLINK", "AKBL", "APL", "ATLH",
-    "ATRL", "BAFL", "BAHL", "BML", "BNWM", "BOP", "BWCL", "CHCC", "CNERGY",
-    "COLG", "CPHL", "DCR", "DGKC", "EFERT", "ENGROH", "FABL", "FATIMA", "FCCL",
-    "FFC", "FFL", "FHAM", "GADT", "GAL", "GHGL", "GHNI", "GLAXO", "HALEON",
-    "HBL", "HCAR", "HGFA", "HINOON", "HMB", "HUBC", "IBFL", "ILP", "IMAGE",
-    "INDU", "INIL", "ISL", "JDWS", "JVDC", "KAPCO", "KEL", "KOHC", "KTML",
-    "LCI", "LOTCHEM", "LUCK", "MARI", "MCB", "MEBL", "MLCF", "MTL", "MUREB",
-    "NATF", "NBP", "NCPL", "NESTLE", "NML", "NPL", "OGDC", "PAEL", "PAKT",
-    "PGLC", "PIBTL", "PIOC", "PKGS", "POL", "POWER", "PPL", "PSEL", "PSO",
-    "PSX", "PTC", "SAZEW", "SCBPL", "SEARL", "SHFA", "SNGP", "SRVI", "SSGC",
-    "SSOM", "SYS", "TGL", "THALL", "THCCL", "TPLRF1", "TRG", "UBL", "UPFL",
-    "YOUW",
+    "ATRL", "BAFL", "BAHL", "BNWM", "BOP", "BWCL", "CHCC", "CNERGY", "COLG",
+    "CPHL", "DCR", "DGKC", "EFERT", "FABL", "FATIMA", "FCCL", "FFC", "FFL",
+    "FHAM", "GADT", "GHGL", "GHNI", "GLAXO", "HALEON", "HBL", "HCAR", "HGFA",
+    "HINOON", "HMB", "IBFL", "ILP", "IMAGE", "INDU", "INIL", "ISL", "JDWS",
+    "JVDC", "KAPCO", "KEL", "KOHC", "KTML", "LCI", "LOTCHEM", "LUCK", "MARI",
+    "MCB", "MEBL", "MLCF", "MTL", "MUREB", "NATF", "NBP", "NCPL", "NESTLE",
+    "NML", "NPL", "OGDC", "PAEL", "PAKT", "PGLC", "PIBTL", "PIOC", "PKGS",
+    "POL", "POWER", "PPL", "PSEL", "PSO", "PSX", "PTC", "SAZEW", "SCBPL",
+    "SEARL", "SHFA", "SNGP", "SRVI", "SSGC", "SSOM", "SYS", "TGL", "THALL",
+    "THCCL", "TRG", "UBL", "UPFL", "YOUW",
 ]
 
 # Compact liquid subset for quick scans
