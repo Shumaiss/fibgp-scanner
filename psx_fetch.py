@@ -134,7 +134,7 @@ def _p0_pace():
 
 
 # PSX tickers that Yahoo still files under an older name (found with ?probe=yahoo)
-_YH_ALIAS = {"AHCL": "AHL"}
+_YH_ALIAS = {}
 
 
 def fetch_chart(symbol: str, start: date, end: date) -> pd.DataFrame | None:
